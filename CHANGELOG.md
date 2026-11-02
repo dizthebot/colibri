@@ -24,6 +24,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/).
 
 ### Performance
 
+- **Qwen3.8's CUDA chain: a greedy answer's tokens picked on the card.** At temperature 0 and
+  without logprobs a decode step's or a verify's rows only need their argmax: the card picks
+  them (`pick_rows`, the lowest place on a tie as before) and two words a row come down, where
+  the host copied every row's 248,320 logits (4 MB a verify of four rows) and scanned each again
+  between a verify and the next draft. Qwen3.8-Flash-Next IQ2_XS on an RTX PRO 4000, MTP head on
+  the card, a 512-token answer served: 74.6-78.1 -> 78.3-82.4 tok/s. The text is the same.
+  `COLI_CUDA_CHAIN_GREEDY_CARD=0`: the logits down.
 - **Qwen3.8's CUDA and Vulkan chains: a short prompt's host pool experts on the CPU.** A prompt chunk copied
   every pooled expert of every layer over the bus, routed or not (18 GB for any prompt up to
   2048 tokens on Qwen3.8-Flash-Next IQ2_XS with an RTX PRO 4000). A prompt of one chunk now has
